@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MermaidDiagram } from '../../src/components/MermaidDiagram'
@@ -43,7 +43,7 @@ describe('MermaidDiagram', () => {
     mermaidMock.render.mockReturnValue(result.promise)
 
     await act(async () => {
-      root.render(<MermaidDiagram definition="graph TD\nA --> B" />)
+      root.render(createElement(MermaidDiagram, { definition: 'graph TD\nA --> B' }))
     })
 
     expect(container.querySelector('code')?.textContent).toContain('A --> B')
@@ -69,7 +69,7 @@ describe('MermaidDiagram', () => {
     mermaidMock.render.mockRejectedValue(new Error('invalid diagram'))
 
     await act(async () => {
-      root.render(<MermaidDiagram definition="not a diagram" />)
+      root.render(createElement(MermaidDiagram, { definition: 'not a diagram' }))
     })
 
     expect(container.querySelector('.mermaid-diagram__error')?.textContent).toBe(
@@ -86,10 +86,10 @@ describe('MermaidDiagram', () => {
       .mockReturnValueOnce(second.promise)
 
     await act(async () => {
-      root.render(<MermaidDiagram definition="graph TD\nA --> B" />)
+      root.render(createElement(MermaidDiagram, { definition: 'graph TD\nA --> B' }))
     })
     await act(async () => {
-      root.render(<MermaidDiagram definition="graph TD\nA --> C" />)
+      root.render(createElement(MermaidDiagram, { definition: 'graph TD\nA --> C' }))
     })
 
     await act(async () => {
