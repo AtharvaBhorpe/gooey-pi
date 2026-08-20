@@ -16,6 +16,19 @@ describe('chat Markdown rendering', () => {
     expect(html).toContain('<table>')
   })
 
+  it('renders inline and display math with accessible MathML', () => {
+    const html = renderToStaticMarkup(
+      createElement(MarkdownText, {
+        text: 'Inline $E = mc^2$.\n\n$$\n\\int_0^1 x^2 \\, dx\n$$',
+      }),
+    )
+
+    expect(html).toContain('class="katex"')
+    expect(html).toContain('class="katex-mathml"')
+    expect(html).toContain('class="katex-display"')
+    expect(html).toContain('<math')
+  })
+
   it('does not enable raw HTML or remote image loading', () => {
     const html = renderToStaticMarkup(createElement(MarkdownText, {
       text: '<script>bad()</script>\n\n![tracking](https://example.com/pixel.png)',

@@ -1,7 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { Components } from 'react-markdown'
 import ReactMarkdown from 'react-markdown'
+import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
 import { openExternalUrl } from '@/lib/desktop-actions'
 
 interface MarkdownTextProps {
@@ -29,7 +31,8 @@ function openMarkdownLink(event: MouseEvent<HTMLAnchorElement>, href?: string): 
   window.open(href, '_blank', 'noopener,noreferrer')
 }
 
-const markdownPlugins = [remarkGfm]
+const markdownPlugins = [remarkGfm, remarkMath]
+const markdownRehypePlugins = [rehypeKatex]
 const markdownComponents: Components = {
   a: ({ node: _node, href, children, ...props }) => href && (/^(https?:|mailto:|#)/i.test(href))
     ? <a {...props} href={href} rel="noreferrer" onClick={(event) => openMarkdownLink(event, href)}>{children}</a>
@@ -102,7 +105,16 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
   // unparsed suffix as a sibling block makes punctuation and partial words
   // jump onto separate lines while tokens are still arriving.
   const markdown = useMemo(
-    () => <ReactMarkdown remarkPlugins={markdownPlugins} skipHtml components={markdownComponents}>{parsedText}</ReactMarkdown>,
+    () => (
+      <ReactMarkdown
+        remarkPlugins={markdownPlugins}
+        rehypePlugins={markdownRehypePlugins}
+        components={markdownComponents}
+        skipHtml
+      >
+        {parsedText}
+      </ReactMarkdown>
+    ),
     [parsedText],
   )
   return <div className="prose">{markdown}</div>
