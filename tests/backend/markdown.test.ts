@@ -29,6 +29,16 @@ describe('chat Markdown rendering', () => {
     expect(html).toContain('<math')
   })
 
+  it('keeps unmatched math delimiters readable as text', () => {
+    const html = renderToStaticMarkup(createElement(MarkdownText, {
+      text: 'Incomplete inline math $E = mc^2 and normal **Markdown**.',
+    }))
+
+    expect(html).toContain('$E = mc^2')
+    expect(html).toContain('<strong>Markdown</strong>')
+    expect(html).not.toContain('class="katex"')
+  })
+
   it('requires a matching closing Mermaid fence', () => {
     const closed = '```mermaid\ngraph TD\n  A --> B\n```'
     const open = '```mermaid\ngraph TD\n  A --> B'
@@ -61,6 +71,31 @@ describe('chat Markdown rendering', () => {
     ).toBe(true)
   })
 
+  it('accepts valid Mermaid fence padding and rejects invalid closing fences', () => {
+    const indented = '   ```mermaid\ngraph TD\n  A --> B\n   ```   \n'
+    const tooIndented = '    ```mermaid\ngraph TD\n  A --> B\n    ```'
+    const mismatchedMarker = '~~~mermaid\ngraph TD\n  A --> B\n```'
+
+    expect(
+      isClosedMermaidFence(indented, {
+        start: { offset: 0 },
+        end: { offset: indented.length },
+      }),
+    ).toBe(true)
+    expect(
+      isClosedMermaidFence(tooIndented, {
+        start: { offset: 0 },
+        end: { offset: tooIndented.length },
+      }),
+    ).toBe(false)
+    expect(
+      isClosedMermaidFence(mismatchedMarker, {
+        start: { offset: 0 },
+        end: { offset: mismatchedMarker.length },
+      }),
+    ).toBe(false)
+  })
+
   it('routes only closed Mermaid fences to the diagram component', () => {
     const closedHtml = renderToStaticMarkup(
       createElement(MarkdownText, {
@@ -77,6 +112,18 @@ describe('chat Markdown rendering', () => {
     expect(closedHtml).not.toContain('<pre><div')
     expect(openHtml).toContain('<pre><code class="language-mermaid"')
     expect(openHtml).not.toContain('class="mermaid-diagram')
+  })
+
+  it('leaves ordinary code fences untouched when Mermaid is present nearby', () => {
+    const html = renderToStaticMarkup(
+      createElement(MarkdownText, {
+        text: '```mermaid\ngraph TD\n  A --> B\n```\n\n```ts\nconst x = 1\n```',
+      }),
+    )
+
+    expect(html).toContain('class="mermaid-diagram')
+    expect(html).toContain('<pre><code class="language-ts">')
+    expect(html).toContain('const x = 1')
   })
 
   it('does not enable raw HTML or remote image loading', () => {

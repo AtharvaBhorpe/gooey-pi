@@ -104,4 +104,18 @@ describe('MermaidDiagram', () => {
     })
     expect(container.querySelector('[data-result="current"]')).not.toBeNull()
   })
+
+  it('falls back to source when Mermaid returns invalid SVG markup', async () => {
+    mermaidMock.render.mockResolvedValue({ svg: '<div>not svg</div>' })
+
+    await act(async () => {
+      root.render(createElement(MermaidDiagram, { definition: 'graph TD\nA --> B' }))
+    })
+
+    expect(container.querySelector('.mermaid-diagram__error')?.textContent).toBe(
+      'Diagram could not be rendered.',
+    )
+    expect(container.querySelector('code')?.textContent).toContain('A --> B')
+    expect(container.querySelector('.mermaid-diagram__svg svg')).toBeNull()
+  })
 })
