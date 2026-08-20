@@ -1,4 +1,4 @@
-a4dd9f04d63070980461e567edc9041b074a24c6c4b3ba89872995960bd024a0  release/linux/x64/GooeyPi-1.1.12-linux-x86_64.AppImage
-aea12a0a5afb9abec2bba67b3a350b320f694b74b3a52602540c263076143533  release/linux/x64/GooeyPi-1.1.12-linux-amd64.deb
-8714a29cad8bf7bd9360673a1e9c5c7b147de013d28703e44c06dee1a20ebbb1  release/linux/x64/GooeyPi-1.1.12-linux-x86_64.rpm
-eee3ace366300336a300dd4b7a241e96caf9539ce253e67a814f0cc9786665fd  release/linux/x64/GooeyPi-1.1.12-linux-x64.pacman
+a4dd9f04d63070980461e567edc9041b074a24c6c4b3ba89872995960bd024a  GooeyPi-1.1.12-linux-x86_64.AppImage
+aea12a0a5afb9abec2bba67b3a350b320f694b74b3a52602540c263076143533  GooeyPi-1.1.12-linux-amd64.deb
+8714a29cad8bf7bd9360673a1e9c5c7b147de013d28703e44c06dee1a20ebbb1  GooeyPi-1.1.12-linux-x86_64.rpm
+eee3ace366300336a300dd4b7a241e96caf9539ce253e67a814f0cc9786665fd  GooeyPi-1.1.12-linux-x64.pacman
