@@ -8,7 +8,7 @@ import { splitTerminalContextBlock } from '@/lib/terminal-context'
 import { writeClipboardText } from '@/lib/clipboard'
 import { boundText } from '@/lib/render-bounds'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
-import { MarkdownText } from '../MarkdownText'
+import { MarkdownText, type MarkdownImageContext } from '../MarkdownText'
 import { OmpMark, PiMark, PrimeMark } from '../ui'
 import { InlineText } from './syntax'
 import { TranscriptImage } from './TranscriptImage'
@@ -30,15 +30,15 @@ function renderImage(part: Extract<MessagePart, { type: 'image' }>, key: string)
   )
 }
 
-function renderNarrative(parts: MessagePart[], keyPrefix: string, streaming = false) {
+function renderNarrative(parts: MessagePart[], keyPrefix: string, streaming = false, imageContext?: MarkdownImageContext) {
   return parts.map((part, index) => {
-    if (part.type === 'text') return <MarkdownText key={`${keyPrefix}-${index}`} text={part.text} streaming={streaming} />
+    if (part.type === 'text') return <MarkdownText key={`${keyPrefix}-${index}`} text={part.text} streaming={streaming} imageContext={imageContext} />
     if (part.type === 'image') return renderImage(part, `${keyPrefix}-${index}`)
     return null
   })
 }
 
-function renderNarrativeWithActivity(parts: MessagePart[], keyPrefix: string, showReasoning: boolean, showTools: boolean, streaming = false) {
+function renderNarrativeWithActivity(parts: MessagePart[], keyPrefix: string, showReasoning: boolean, showTools: boolean, streaming = false, imageContext?: MarkdownImageContext) {
   const groups: Array<{ activity: boolean; parts: MessagePart[] }> = []
   for (const part of parts) {
     const activity = part.type !== 'text' && part.type !== 'image'
@@ -48,9 +48,9 @@ function renderNarrativeWithActivity(parts: MessagePart[], keyPrefix: string, sh
   }
   return groups.map((group, index) =>
     group.activity ? (
-      <WorkTimeline key={`${keyPrefix}-activity-${index}`} parts={group.parts} showReasoning={showReasoning} showTools={showTools} streaming={streaming} />
+      <WorkTimeline key={`${keyPrefix}-activity-${index}`} parts={group.parts} showReasoning={showReasoning} showTools={showTools} streaming={streaming} imageContext={imageContext} />
     ) : (
-      <div key={`${keyPrefix}-narrative-${index}`}>{renderNarrative(group.parts, `${keyPrefix}-${index}`, streaming)}</div>
+      <div key={`${keyPrefix}-narrative-${index}`}>{renderNarrative(group.parts, `${keyPrefix}-${index}`, streaming, imageContext)}</div>
     ),
   )
 }
@@ -105,7 +105,7 @@ function AssistantHarnessMark({ harness, size = 24 }: { harness: HarnessId; size
 }
 
 export const AssistantMessage = memo(
-  function AssistantMessage({ message, harness = 'prime', showReasoning, showTools }: { message: TranscriptMessage; harness?: HarnessId; showReasoning: boolean; showTools: boolean }) {
+  function AssistantMessage({ message, harness = 'prime', showReasoning, showTools, imageContext }: { message: TranscriptMessage; harness?: HarnessId; showReasoning: boolean; showTools: boolean; imageContext?: MarkdownImageContext }) {
     const isActivity = (part: MessagePart) => part.type === 'thinking' || part.type === 'toolCall' || part.type === 'toolResult' || part.type === 'agentMessage' || part.type === 'compaction'
     const isCoreActivity = (part: MessagePart) => part.type === 'thinking' || part.type === 'toolCall' || part.type === 'toolResult' || part.type === 'compaction'
     const firstActivity = message.parts.findIndex(isActivity)
@@ -135,13 +135,13 @@ export const AssistantMessage = memo(
           <AssistantHarnessMark harness={harness} />
         </div>
         <div className="message__content">
-          {renderNarrative(before, 'before', message.streaming)}
+          {renderNarrative(before, 'before', message.streaming, imageContext)}
           {hasVisibleActivity ? (
-            <WorkDisclosure message={message} parts={work} showReasoning={showReasoning} showTools={showTools} />
+            <WorkDisclosure message={message} parts={work} showReasoning={showReasoning} showTools={showTools} imageContext={imageContext} />
           ) : (
-            renderNarrative(hiddenMiddleNarrative, 'middle', message.streaming)
+            renderNarrative(hiddenMiddleNarrative, 'middle', message.streaming, imageContext)
           )}
-          {renderNarrativeWithActivity(after, 'after', showReasoning, showTools, message.streaming)}
+          {renderNarrativeWithActivity(after, 'after', showReasoning, showTools, message.streaming, imageContext)}
           {message.streaming && !hasVisibleActivity ? (
             <div className="streaming-state" aria-live="polite">
               <ThinkingDots /> {HARNESS_SHORT_NAMES[harness]} is working
@@ -152,7 +152,7 @@ export const AssistantMessage = memo(
       </article>
     )
   },
-  (previous, next) => previous.message === next.message && previous.harness === next.harness && previous.showReasoning === next.showReasoning && previous.showTools === next.showTools,
+  (previous, next) => previous.message === next.message && previous.harness === next.harness && previous.showReasoning === next.showReasoning && previous.showTools === next.showTools && previous.imageContext === next.imageContext,
 )
 
 function SessionReferenceText({ text, references, onOpen }: { text: string; references: RoutedSessionReference[]; onOpen?(sessionId: string, harness: HarnessId): void }) {
@@ -244,7 +244,7 @@ export const SteerReadMarker = memo(function SteerReadMarker({ message }: { mess
   return <div className="message message--steer-read" role="status"><span>{messageText(message)}</span></div>
 })
 
-export const ActivityMessage = memo(function ActivityMessage({ message, harness = 'prime' }: { message: TranscriptMessage; harness?: HarnessId }) {
+export const ActivityMessage = memo(function ActivityMessage({ message, harness = 'prime', imageContext }: { message: TranscriptMessage; harness?: HarnessId; imageContext?: MarkdownImageContext }) {
   const activityLabel = `${HARNESS_SHORT_NAMES[harness]} message`
   const sourceParts: MessagePart[] =
     message.role === 'system' && !message.parts.some((part) => part.type === 'compaction')
@@ -258,12 +258,12 @@ export const ActivityMessage = memo(function ActivityMessage({ message, harness 
   )
   return (
     <article className="message message--activity">
-      <WorkTimeline parts={parts} showReasoning showTools />
+      <WorkTimeline parts={parts} showReasoning showTools imageContext={imageContext} />
     </article>
   )
 })
 
-export const AgentMessage = memo(function AgentMessage({ message }: { message: TranscriptMessage }) {
+export const AgentMessage = memo(function AgentMessage({ message, imageContext }: { message: TranscriptMessage; imageContext?: MarkdownImageContext }) {
   const [open, setOpen] = useState(false)
   const contentId = useId()
   const text = messageText(message)
@@ -278,7 +278,7 @@ export const AgentMessage = memo(function AgentMessage({ message }: { message: T
       </button>
       {open ? (
         <div className="agent-message__content" id={contentId}>
-          <MarkdownText text={boundText(text, 40_000, '\n… [Agent message truncated in the desktop view.]')} />
+          <MarkdownText text={boundText(text, 40_000, '\n… [Agent message truncated in the desktop view.]')} imageContext={imageContext} />
           <MessageActions message={message} />
         </div>
       ) : null}
@@ -286,7 +286,7 @@ export const AgentMessage = memo(function AgentMessage({ message }: { message: T
   )
 })
 
-export const GoalMessage = memo(function GoalMessage({ message }: { message: TranscriptMessage }) {
+export const GoalMessage = memo(function GoalMessage({ message, imageContext }: { message: TranscriptMessage; imageContext?: MarkdownImageContext }) {
   const [open, setOpen] = useState(false)
   const contentId = useId()
   const text = messageText(message)
@@ -301,7 +301,7 @@ export const GoalMessage = memo(function GoalMessage({ message }: { message: Tra
       </button>
       {open ? (
         <div className="goal-message__content" id={contentId}>
-          <MarkdownText text={boundText(text, 40_000, '\n… [Goal summary truncated in the desktop view.]')} />
+          <MarkdownText text={boundText(text, 40_000, '\n… [Goal summary truncated in the desktop view.]')} imageContext={imageContext} />
         </div>
       ) : null}
     </article>

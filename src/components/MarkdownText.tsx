@@ -3,13 +3,20 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
+import type { HarnessId, LocalMarkdownImageResult } from '@/types/api'
 import { openExternalUrl } from '@/lib/desktop-actions'
 import { MermaidDiagram } from './MermaidDiagram'
+
+export interface MarkdownImageContext {
+  projectRoot: string
+  harness?: HarnessId
+}
 
 interface MarkdownTextProps {
   text: string
   /** Actively streaming text throttles Markdown re-parses to a coherent committed snapshot. */
   streaming?: boolean
+  imageContext?: MarkdownImageContext
 }
 
 function openMarkdownLink(event: MouseEvent<HTMLAnchorElement>, href?: string): void {
@@ -57,6 +64,31 @@ export function isClosedMermaidFence(
   return closing.test(lines.at(-1) ?? '')
 }
 
+function MarkdownImage({ src, alt, imageContext }: { src?: string; alt?: string; imageContext?: MarkdownImageContext }) {
+  const [result, setResult] = useState<LocalMarkdownImageResult | null>(null)
+
+  useEffect(() => {
+    setResult(null)
+    if (!src || !imageContext || !window.prime || /^(https?:|data:)/i.test(src) || src.startsWith('/')) return
+    let cancelled = false
+    void window.prime.app.resolveMarkdownImage({ projectRoot: imageContext.projectRoot, source: src, harness: imageContext.harness }).then((next) => {
+      if (!cancelled) setResult(next)
+    }, () => {
+      if (!cancelled) setResult({ ok: false, reason: 'Image unavailable' })
+    })
+    return () => { cancelled = true }
+  }, [src, imageContext])
+
+  if (result?.ok) return <img className="markdown-image" src={result.dataUrl} alt={alt ?? ''} />
+  return <span className="markdown-image-placeholder">[Image: {alt || 'attachment'}]</span>
+}
+
+function markdownImageSource(src?: string): string | undefined {
+  if (!src) return undefined
+  if (/^[a-z][a-z\d+.-]*:/i.test(src)) return src.toLowerCase().startsWith('file:') ? src : undefined
+  return src
+}
+
 const markdownComponents: Components = {
   a: ({ node: _node, href, children, ...props }) => href && (/^(https?:|mailto:|#)/i.test(href))
     ? <a {...props} href={href} rel="noreferrer" onClick={(event) => openMarkdownLink(event, href)}>{children}</a>
@@ -69,9 +101,12 @@ const baseMarkdownComponents: Components = {
   img: markdownComponents.img,
 }
 
-function createMarkdownComponents(markdown: string): Components {
+function createMarkdownComponents(markdown: string, imageContext?: MarkdownImageContext): Components {
   return {
     ...baseMarkdownComponents,
+    img({ src, alt }) {
+      return <MarkdownImage src={markdownImageSource(src)} alt={alt} imageContext={imageContext} />
+    },
     pre({ node, children, ...props }) {
       const [code] = Children.toArray(children)
       if (
@@ -119,7 +154,7 @@ export function advanceStreamingParse(
 }
 
 /** Render model-authored Markdown without enabling raw HTML or remote images. */
-export const MarkdownText = memo(function MarkdownText({ text, streaming = false }: MarkdownTextProps) {
+export const MarkdownText = memo(function MarkdownText({ text, streaming = false, imageContext }: MarkdownTextProps) {
   const parseStateRef = useRef<StreamingParseState>({ boundary: text.length, lastParseAt: 0 })
   const [, setParseRevision] = useState(0)
 
@@ -157,13 +192,13 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
       <ReactMarkdown
         remarkPlugins={markdownPlugins}
         rehypePlugins={markdownRehypePlugins}
-        components={createMarkdownComponents(parsedText)}
+        components={createMarkdownComponents(parsedText, imageContext)}
         skipHtml
       >
         {parsedText}
       </ReactMarkdown>
     ),
-    [parsedText],
+    [parsedText, imageContext],
   )
   return <div className="prose">{markdown}</div>
 })

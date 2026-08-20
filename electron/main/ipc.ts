@@ -17,6 +17,7 @@ import type { VoiceService } from './voice'
 import type { UpdateService } from './updates'
 import type { AgentBrowserService } from './browser/agent-service'
 import { requireExistingPath, requireRecord, requireString, requireWebUrl } from './validation'
+import { resolveLocalMarkdownImage } from './local-markdown-images'
 
 interface Services {
   meta: AppMeta
@@ -189,6 +190,7 @@ export function registerIpc(services: Services, expectedRendererUrl: string): Ip
   handle('app:refresh-harnesses', () => services.refreshHarnesses())
   handle('app:popup-menu', (event, menu, x, y) => services.popupApplicationMenu(event.sender, requireApplicationMenu(menu), requireMenuCoordinate(x), requireMenuCoordinate(y)))
   handle('app:set-title-bar-theme', (event, theme) => services.setTitleBarTheme(event.sender, requireResolvedTheme(theme)))
+  handle('app:resolve-markdown-image', (_event, request) => resolveLocalMarkdownImage(request, projectServices))
   handle('app:open-external', async (_event, url) => {
     try { await shell.openExternal(requireWebUrl(url, { mailto: true }), { activate: true }); return true } catch (error) {
       console.warn('Rejected app:open-external:', error instanceof Error ? error.message : error)

@@ -18,7 +18,7 @@ import {
 import type { MessagePart, TranscriptMessage } from '@/types/api'
 import { writeClipboardText } from '@/lib/clipboard'
 import { boundText } from '@/lib/render-bounds'
-import { MarkdownText } from '../MarkdownText'
+import { MarkdownText, type MarkdownImageContext } from '../MarkdownText'
 import { SyntaxText } from './syntax'
 
 function timestamp(value?: string | number): number | undefined {
@@ -74,8 +74,8 @@ function toolPreview(part: Extract<MessagePart, { type: 'toolCall' }>): string {
   return boundText(serialize(raw).replace(/\s+/g, ' ').trim(), 180, '…')
 }
 
-function ReasoningPart({ part, streaming = false }: { part: Extract<MessagePart, { type: 'thinking' }>; streaming?: boolean }) {
-  return <div className="activity-line activity-line--reasoning"><MarkdownText text={boundText(part.text, 40_000, '\n… [Reasoning truncated in the desktop view.]')} streaming={streaming} /></div>
+function ReasoningPart({ part, streaming = false, imageContext }: { part: Extract<MessagePart, { type: 'thinking' }>; streaming?: boolean; imageContext?: MarkdownImageContext }) {
+  return <div className="activity-line activity-line--reasoning"><MarkdownText text={boundText(part.text, 40_000, '\n… [Reasoning truncated in the desktop view.]')} streaming={streaming} imageContext={imageContext} /></div>
 }
 
 export function ThinkingDots({ labelled = false }: { labelled?: boolean }) {
@@ -164,7 +164,7 @@ function StandaloneToolResult({ part }: { part: Extract<MessagePart, { type: 'to
   return <div className={`activity-line activity-line--result ${part.isError ? 'is-error' : ''}`}><span className="activity-line__icon">{part.isError ? <CircleAlert size={13} /> : <Check size={13} />}</span><span>{boundText(part.text, 2_000, '…')}</span></div>
 }
 
-function AgentActivityPart({ part }: { part: Extract<MessagePart, { type: 'agentMessage' }> }) {
+function AgentActivityPart({ part, imageContext }: { part: Extract<MessagePart, { type: 'agentMessage' }>; imageContext?: MarkdownImageContext }) {
   const [open, setOpen] = useState(false)
   const canExpand = Boolean(part.text)
   return <div className="activity-line activity-line--agent">
@@ -174,7 +174,7 @@ function AgentActivityPart({ part }: { part: Extract<MessagePart, { type: 'agent
       {part.agentName ? <span className="activity-agent__name">{part.agentName}</span> : null}
       {canExpand ? open ? <ChevronDown size={13} /> : <ChevronRight size={13} /> : null}
     </button>
-    {open && part.text ? <div className="activity-agent__details"><MarkdownText text={boundText(part.text, 40_000, '\n… [Agent message truncated in the desktop view.]')} /></div> : null}
+    {open && part.text ? <div className="activity-agent__details"><MarkdownText text={boundText(part.text, 40_000, '\n… [Agent message truncated in the desktop view.]')} imageContext={imageContext} /></div> : null}
   </div>
 }
 
@@ -186,7 +186,7 @@ function compactionReasonLabel(reason: Extract<MessagePart, { type: 'compaction'
   return 'context'
 }
 
-function CompactionPart({ part }: { part: Extract<MessagePart, { type: 'compaction' }> }) {
+function CompactionPart({ part, imageContext }: { part: Extract<MessagePart, { type: 'compaction' }>; imageContext?: MarkdownImageContext }) {
   const [open, setOpen] = useState(false)
   const canExpand = Boolean(part.summary || part.error)
   const label = part.status === 'running'
@@ -210,7 +210,7 @@ function CompactionPart({ part }: { part: Extract<MessagePart, { type: 'compacti
       <span className="activity-tool__state">{state}</span>
       {canExpand ? open ? <ChevronDown size={13} /> : <ChevronRight size={13} /> : null}
     </button>
-    {open && details ? <div className={`activity-compaction__details ${part.status === 'done' ? '' : 'is-error'}`}><MarkdownText text={boundText(details, 40_000, '\n… [Compaction details truncated in the desktop view.]')} /></div> : null}
+    {open && details ? <div className={`activity-compaction__details ${part.status === 'done' ? '' : 'is-error'}`}><MarkdownText text={boundText(details, 40_000, '\n… [Compaction details truncated in the desktop view.]')} imageContext={imageContext} /></div> : null}
   </div>
 }
 
@@ -225,13 +225,13 @@ function partKey(part: MessagePart, index: number): string {
   return part.partId ?? `${part.type}:${index}`
 }
 
-export function WorkTimeline({ parts, showReasoning, showTools, streaming = false }: { parts: MessagePart[]; showReasoning: boolean; showTools: boolean; streaming?: boolean }) {
+export function WorkTimeline({ parts, showReasoning, showTools, streaming = false, imageContext }: { parts: MessagePart[]; showReasoning: boolean; showTools: boolean; streaming?: boolean; imageContext?: MarkdownImageContext }) {
   const pairedResults = new Set<number>()
   return <div className="work-timeline">{parts.map((part, index) => {
     const key = partKey(part, index)
     if (part.type === 'toolResult' && pairedResults.has(index)) return null
-    if (part.type === 'compaction') return <CompactionPart key={key} part={part} />
-    if (part.type === 'thinking') return showReasoning ? <ReasoningPart key={key} part={part} streaming={streaming} /> : null
+    if (part.type === 'compaction') return <CompactionPart key={key} part={part} imageContext={imageContext} />
+    if (part.type === 'thinking') return showReasoning ? <ReasoningPart key={key} part={part} streaming={streaming} imageContext={imageContext} /> : null
     if (part.type === 'toolCall') {
       if (!showTools) return null
       const next = parts[index + 1]
@@ -239,8 +239,8 @@ export function WorkTimeline({ parts, showReasoning, showTools, streaming = fals
       return <ToolPart key={key} part={part} next={next} />
     }
     if (part.type === 'toolResult') return showTools ? <StandaloneToolResult key={key} part={part} /> : null
-    if (part.type === 'agentMessage') return <AgentActivityPart key={key} part={part} />
-    if (part.type === 'text') return <div className="activity-line activity-line--note" key={key}><MarkdownText text={part.text} /></div>
+    if (part.type === 'agentMessage') return <AgentActivityPart key={key} part={part} imageContext={imageContext} />
+    if (part.type === 'text') return <div className="activity-line activity-line--note" key={key}><MarkdownText text={part.text} imageContext={imageContext} /></div>
     return null
   })}</div>
 }
@@ -258,7 +258,7 @@ function liveWorkStatus(parts: MessagePart[], showReasoning: boolean, showTools:
   return status ?? 'Working'
 }
 
-export function WorkDisclosure({ message, parts, showReasoning, showTools, running = message.streaming }: { message: TranscriptMessage; parts: MessagePart[]; showReasoning: boolean; showTools: boolean; running?: boolean }) {
+export function WorkDisclosure({ message, parts, showReasoning, showTools, running = message.streaming, imageContext }: { message: TranscriptMessage; parts: MessagePart[]; showReasoning: boolean; showTools: boolean; running?: boolean; imageContext?: MarkdownImageContext }) {
   const [open, setOpen] = useState(false)
   if (running) {
     const status = liveWorkStatus(message.parts, showReasoning, showTools)
@@ -266,7 +266,7 @@ export function WorkDisclosure({ message, parts, showReasoning, showTools, runni
       <span className="work-disclosure__rail" aria-hidden="true" />
       <div className="work-disclosure__live">
         <div className="work-disclosure__status" role="status"><span>{status}</span><LiveElapsed since={message.startedAt ?? message.timestamp} /><ThinkingDots /></div>
-        <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} streaming />
+        <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} streaming imageContext={imageContext} />
       </div>
     </section>
   }
@@ -278,7 +278,7 @@ export function WorkDisclosure({ message, parts, showReasoning, showTools, runni
       <button type="button" className="work-disclosure__button" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}<span>Worked for {duration}</span>
       </button>
-      {open ? <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} /> : null}
+      {open ? <WorkTimeline parts={parts} showReasoning={showReasoning} showTools={showTools} imageContext={imageContext} /> : null}
     </section>
   )
 }

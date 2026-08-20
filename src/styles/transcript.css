@@ -85,6 +85,7 @@
 .prose th { background: var(--surface-subtle); font-weight: 600; }
 .prose hr { margin: 15px 0; border: 0; border-top: 1px solid var(--border); }
 .markdown-image-placeholder { color: var(--text-tertiary); font-style: italic; }
+.markdown-image { display: block; max-width: min(100%, 420px); max-height: 320px; margin: 7px 0; border: 1px solid var(--border); border-radius: 10px; background: var(--canvas); object-fit: contain; }
 .markdown-link-unsupported { color: var(--text-secondary); text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .work-disclosure { margin: 7px 0 12px; border-top: 1px solid var(--border); }
 .work-disclosure.is-running { display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 8px; margin-top: 0; padding: 0 0 7px; border-top: 0; }

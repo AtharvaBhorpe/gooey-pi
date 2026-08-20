@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, PrimeEventEnvelope, PrimeWorkApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
+import type { AgentBrowserActivityEvent, AgentBrowserPointerEvent, AgentBrowserState, AppUpdateState, LocalMarkdownImageResult, PrimeEventEnvelope, PrimeWorkApi, ProviderAuthEvent, ScheduleChangeEvent, SessionChangeEvent, TerminalDataEvent, TerminalExitEvent } from '../../src/types/api'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
   if (typeof callback !== 'function') throw new TypeError('callback must be a function')
@@ -39,6 +39,7 @@ const api: PrimeWorkApi = {
     revealPath: (path) => invoke('app:reveal-path', path),
     popupMenu: (menu, x, y) => invoke('app:popup-menu', menu, x, y),
     setTitleBarTheme: (theme) => invoke('app:set-title-bar-theme', theme),
+    resolveMarkdownImage: (request) => invoke<LocalMarkdownImageResult>('app:resolve-markdown-image', request),
     onOpenSettings: (callback) => subscribeSignal('app:open-settings', callback),
   },
   updates: {

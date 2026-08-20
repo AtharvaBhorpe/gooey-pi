@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react'
 import type { GitStatus, HarnessId, TranscriptMessage } from '@/types/api'
 import { ChangesCard } from './ChangesCard'
 import { ErrorBoundary } from './ErrorBoundary'
-import { MarkdownText } from './MarkdownText'
+import { MarkdownText, type MarkdownImageContext } from './MarkdownText'
 import { HARNESS_SHORT_NAMES } from '@/lib/harness'
 import { OmpMark, PiMark, PrimeMark } from './ui'
 import { ActivityMessage, AgentMessage, AssistantMessage, GoalMessage, SteerReadMarker, UserMessage } from './transcript/messages'
@@ -39,6 +39,7 @@ interface TranscriptProps {
   git: GitStatus
   /** Active harness; brands the assistant marks and working copy. */
   harness?: HarnessId
+  activeCwd?: string
   loading?: boolean
   active?: boolean
   showReasoning?: boolean
@@ -61,16 +62,16 @@ function AssistantMark({ harness, size = 24 }: { harness: HarnessId; size?: numb
   return <Mark size={size} />
 }
 
-function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: { message: TranscriptMessage; harness: HarnessId; showReasoning: boolean; showTools: boolean }) {
+function ActiveAssistantMessage({ message, harness, showReasoning, showTools, imageContext }: { message: TranscriptMessage; harness: HarnessId; showReasoning: boolean; showTools: boolean; imageContext?: MarkdownImageContext }) {
   const visibleActivity = message.parts.some((part) => part.type === 'thinking' && showReasoning || (part.type === 'toolCall' || part.type === 'toolResult') && showTools || part.type === 'agentMessage')
   return (
     <article className="message message--assistant">
       <div className="assistant-mark"><AssistantMark harness={harness} /></div>
       <div className="message__content">
         {visibleActivity
-          ? <WorkDisclosure message={message} parts={message.parts} showReasoning={showReasoning} showTools={showTools} running />
+          ? <WorkDisclosure message={message} parts={message.parts} showReasoning={showReasoning} showTools={showTools} running imageContext={imageContext} />
           : <>
-            {message.parts.map((part, index) => part.type === 'text' ? <MarkdownText key={index} text={part.text} /> : null)}
+            {message.parts.map((part, index) => part.type === 'text' ? <MarkdownText key={index} text={part.text} imageContext={imageContext} /> : null)}
             <div className="streaming-state" aria-live="polite"><ThinkingDots /> {HARNESS_SHORT_NAMES[harness]} is working <LiveElapsed since={message.startedAt ?? message.timestamp} /></div>
           </>}
       </div>
@@ -80,10 +81,11 @@ function ActiveAssistantMessage({ message, harness, showReasoning, showTools }: 
 
 
 
-export function Transcript({ messages, git, harness = 'prime', loading, active = false, showReasoning = true, showTools = true, onOpenChanges, onSuggestion, suggestionsDisabled, showPinnedChanges = true, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference }: TranscriptProps) {
+export function Transcript({ messages, git, activeCwd, harness = 'prime', loading, active = false, showReasoning = true, showTools = true, onOpenChanges, onSuggestion, suggestionsDisabled, showPinnedChanges = true, bottomDockHasChanges = false, queuedMessageCount = 0, onOpenSessionReference }: TranscriptProps) {
   const groupedMessages = useMemo(() => coalesceAssistantTurns(messages), [messages])
   const { announcement, hiddenCount, scrollRef, showEarlier, updatePinnedState, visibleMessages } = useTranscriptScroll(groupedMessages)
   const activeAssistantId = useMemo(() => active && groupedMessages.at(-1)?.role === 'assistant' ? groupedMessages.at(-1)?.id : undefined, [active, groupedMessages])
+  const imageContext = useMemo<MarkdownImageContext | undefined>(() => activeCwd ? { projectRoot: activeCwd, harness } : undefined, [activeCwd, harness])
   const transcriptClasses = [
     'transcript',
     'scroll-area',
@@ -112,11 +114,11 @@ export function Transcript({ messages, git, harness = 'prime', loading, active =
           {message.kind === 'steer-read-marker' ? <SteerReadMarker message={message} />
             : message.role === 'user' ? <UserMessage message={message} onOpenSessionReference={onOpenSessionReference} />
             : message.role === 'assistant' ? message.streaming || message.id === activeAssistantId
-              ? <ActiveAssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} />
-              : <AssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} />
-            : message.role === 'agent' ? <AgentMessage message={message} />
-            : message.role === 'goal' ? <GoalMessage message={message} />
-            : message.role === 'tool' || message.role === 'system' ? <ActivityMessage message={message} harness={harness} />
+              ? <ActiveAssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} imageContext={imageContext} />
+              : <AssistantMessage message={message} harness={harness} showReasoning={showReasoning} showTools={showTools} imageContext={imageContext} />
+            : message.role === 'agent' ? <AgentMessage message={message} imageContext={imageContext} />
+            : message.role === 'goal' ? <GoalMessage message={message} imageContext={imageContext} />
+            : message.role === 'tool' || message.role === 'system' ? <ActivityMessage message={message} harness={harness} imageContext={imageContext} />
             : <div className={`message message--${message.role}`}>{message.parts.map((part, partIndex) => part.type === 'text' ? <span key={partIndex}>{part.text}</span> : null)}</div>}
         </ErrorBoundary>)}
         {active && !activeAssistantId ? <article className="message message--assistant transcript-active-placeholder" aria-live="polite">

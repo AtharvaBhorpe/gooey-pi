@@ -97,6 +97,22 @@ export interface PromptImage {
   data: string
 }
 
+
+export interface LocalMarkdownImageRequest {
+  projectRoot: string
+  source: string
+  harness?: HarnessId
+}
+
+export type LocalMarkdownImageResult = {
+  ok: true
+  dataUrl: string
+  mimeType: string
+} | {
+  ok: false
+  reason: string
+}
+
 export interface BrowserAnnotationRect {
   x: number
   y: number
@@ -682,7 +698,7 @@ export interface AgentBrowserPointerEvent {
 }
 
 export interface PrimeWorkApi {
-  app: { getMeta(): Promise<AppMeta>; refreshHarnesses(): Promise<{ meta: AppMeta; settings: AppSettings }>; openExternal(url: string): Promise<boolean>; revealPath(path: string): Promise<boolean>; popupMenu(menu: ApplicationMenuName, x: number, y: number): Promise<boolean>; setTitleBarTheme(theme: Exclude<ThemeMode, 'system'>): Promise<boolean>; onOpenSettings(callback: () => void): () => void }
+  app: { getMeta(): Promise<AppMeta>; refreshHarnesses(): Promise<{ meta: AppMeta; settings: AppSettings }>; openExternal(url: string): Promise<boolean>; revealPath(path: string): Promise<boolean>; popupMenu(menu: ApplicationMenuName, x: number, y: number): Promise<boolean>; setTitleBarTheme(theme: Exclude<ThemeMode, 'system'>): Promise<boolean>; resolveMarkdownImage(request: LocalMarkdownImageRequest): Promise<LocalMarkdownImageResult>; onOpenSettings(callback: () => void): () => void }
   updates: {
     getState(): Promise<AppUpdateState>
     check(): Promise<AppUpdateState>
