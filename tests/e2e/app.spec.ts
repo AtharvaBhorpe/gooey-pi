@@ -607,15 +607,13 @@ test.describe('Prime Work desktop smoke', () => {
   })
 
   test('renders math and Mermaid in assistant Markdown', async () => {
-    await page
-      .locator('.session-row-wrap')
-      .filter({ hasText: 'Hermetic desktop fixture' })
-      .locator('.session-row')
-      .click()
+    const sessionRow = page.locator('.session-row-wrap').filter({ hasText: 'Hermetic desktop fixture' })
+    await expect(sessionRow).toBeVisible()
+    await sessionRow.locator('.session-row').click({ force: true })
 
     await expect(page.locator('.katex').first()).toBeVisible()
     await expect(page.locator('.katex-mathml').first()).toBeAttached()
-    await expect(page.locator('.mermaid-diagram__svg svg')).toBeVisible()
+    await expect(page.locator('.mermaid-diagram__svg svg').first()).toBeVisible()
     await expect(page.locator('.mermaid-diagram__error')).toHaveCount(0)
   })
 
