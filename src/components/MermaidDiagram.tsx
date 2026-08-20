@@ -1,5 +1,5 @@
 import type { Mermaid } from 'mermaid'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 type MermaidState =
   | { status: 'pending' }
@@ -39,6 +39,7 @@ function MermaidSource({ definition, error }: { definition: string; error: boole
 export function MermaidDiagram({ definition }: { definition: string }) {
   const reactId = useId().replaceAll(':', '')
   const [state, setState] = useState<MermaidState>({ status: 'pending' })
+  const svgContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -58,6 +59,23 @@ export function MermaidDiagram({ definition }: { definition: string }) {
     }
   }, [definition, reactId])
 
+  useEffect(() => {
+    const container = svgContainerRef.current
+    if (!container || state.status !== 'rendered') return
+
+    const document = new DOMParser().parseFromString(state.svg, 'image/svg+xml')
+    const svg = document.documentElement
+    if (svg.nodeName.toLowerCase() !== 'svg' || document.querySelector('parsererror')) {
+      setState({ status: 'error' })
+      return
+    }
+
+    container.replaceChildren(window.document.importNode(svg, true))
+    return () => {
+      container.replaceChildren()
+    }
+  }, [state])
+
   if (state.status !== 'rendered') {
     return <MermaidSource definition={definition} error={state.status === 'error'} />
   }
@@ -67,8 +85,8 @@ export function MermaidDiagram({ definition }: { definition: string }) {
       <div
         aria-label="Mermaid diagram"
         className="mermaid-diagram__svg"
+        ref={svgContainerRef}
         role="img"
-        dangerouslySetInnerHTML={{ __html: state.svg }}
       />
     </div>
   )
