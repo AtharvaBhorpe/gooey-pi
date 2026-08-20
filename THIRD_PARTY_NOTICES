@@ -1,0 +1,56 @@
+Third-party notices
+====================
+
+This distribution includes GooeyPi source code and bundled third-party
+software. Each dependency remains under its own license. The complete
+resolved dependency set is recorded in package-lock.json.
+
+Project attribution
+-------------------
+
+GooeyPi contributors
+https://github.com/am-will/gooey-pi
+MIT License; see LICENSE.
+
+Direct runtime and build components
+-----------------------------------
+
+Electron — MIT License
+https://github.com/electron/electron
+
+React and React DOM — MIT License
+https://github.com/facebook/react
+
+React Markdown — MIT License
+https://github.com/remarkjs/react-markdown
+
+remark-gfm, remark-math, rehype-katex — MIT License
+https://github.com/remarkjs/remark-gfm
+https://github.com/remarkjs/remark-math
+
+KaTeX — MIT License
+https://github.com/KaTeX/KaTeX
+
+Mermaid — MIT License
+https://github.com/mermaid-js/mermaid
+
+node-pty — MIT License
+https://github.com/microsoft/node-pty
+
+ZeroMQ.js — MPL-2.0
+https://github.com/zeromq/zeromq.js
+
+electron-builder — MIT License
+https://github.com/electron-userland/electron-builder
+
+Additional transitive dependencies and bundled assets retain the licenses
+provided by their respective authors. Review package-lock.json and the
+installed package license files before redistributing a modified dependency
+set.
+
+Independence statement
+----------------------
+
+This distribution is independently maintained. It is not affiliated with or
+endorsed by the original GooeyPi contributors, Pi, OMP, Prime Agent, Mermaid,
+or KaTeX projects.

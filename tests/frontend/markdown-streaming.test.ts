@@ -3,6 +3,12 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../src/components/MermaidDiagram', () => ({
+  MermaidDiagram: ({ definition }: { definition: string }) =>
+    createElement('div', { 'data-testid': 'mermaid-rendered' }, definition),
+}))
+
 import { MarkdownText, STREAMING_PARSE_INTERVAL_MS } from '../../src/components/MarkdownText'
 
 describe('streaming Markdown rendering', () => {
@@ -40,5 +46,28 @@ describe('streaming Markdown rendering', () => {
 
     expect(container.textContent).toBe('Let me do some web searches|.')
     expect(container.querySelectorAll('.prose > p')).toHaveLength(1)
+  })
+
+  it('renders Mermaid only after a streaming fence closes', async () => {
+    const render = (text: string) =>
+      act(() => root.render(createElement(MarkdownText, { text, streaming: true })))
+
+    await render('```mermaid\ngraph TD\n  A --> B')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    expect(container.querySelector('pre code.language-mermaid')).not.toBeNull()
+    expect(container.querySelector('[data-testid="mermaid-rendered"]')).toBeNull()
+
+    await render('```mermaid\ngraph TD\n  A --> B\n```')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100)
+    })
+
+    expect(container.querySelector('[data-testid="mermaid-rendered"]')?.textContent).toContain(
+      'A --> B',
+    )
+    expect(container.querySelector('pre code.language-mermaid')).toBeNull()
   })
 })

@@ -19,14 +19,24 @@ export default defineConfig({
   renderer: {
     root: '.',
     plugins: [react()],
-    resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
+    resolve: {
+      alias: {
+        '@': new URL('./src', import.meta.url).pathname,
+        cytoscape: resolve('node_modules/cytoscape/dist/cytoscape.esm.min.mjs'),
+      },
+    },
     build: {
       rollupOptions: {
         input: resolve('index.html'),
         output: {
+          chunkFileNames(chunk) {
+            return chunk.name === 'react-vendor' || chunk.name === 'icons-vendor' ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash].mjs'
+          },
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined
             if (id.includes('/@xterm/')) return 'terminal-vendor'
+            if (id.includes('/cytoscape/')) return 'mermaid-cytoscape'
+            if (id.includes('/cytoscape-cose-bilkent/')) return 'mermaid-cose-bilkent'
             if (id.includes('/react-markdown/') || id.includes('/remark-') || id.includes('/unified/')) return 'markdown-vendor'
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'react-vendor'
             if (id.includes('/lucide-react/')) return 'icons-vendor'

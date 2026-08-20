@@ -11,5 +11,6 @@ test-results
 .prime-gui.log
 .superdesign/
 .claude/worktrees/
+.worktrees/
 __pycache__/
 .claude/settings.local.json

@@ -188,6 +188,20 @@ npm run package:win:local-qa
 
 Build packages on their target operating system so native dependencies match the release.
 
+## Custom distribution
+
+This fork includes KaTeX LaTeX and Mermaid diagram rendering in Markdown.
+The custom distribution is independently maintained and is not affiliated with
+or endorsed by the original GooeyPi contributors.
+
+See [UPSTREAM.md](UPSTREAM.md) for attribution, [PRIVACY.md](PRIVACY.md) for
+data handling, and [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) for dependency
+licenses. Linux x64 release checksums are recorded in
+[SHA256SUMS-linux-x64.txt](SHA256SUMS-linux-x64.txt).
+
+The side-by-side Linux package uses the `gooeypi-custom` package identity and
+appears as **GooeyPi Custom** in the application launcher.
+
 ## License
 
 GooeyPi is released under the permissive [MIT License](LICENSE). See the [license text](LICENSE) for details.

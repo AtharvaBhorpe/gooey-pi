@@ -91,7 +91,7 @@ function selfHostedConfiguration(urlValue: unknown, modelValue: unknown): { endp
   const path = url.pathname.replace(/\/+$/, '')
   if (!path.endsWith(suffix)) url.pathname = path.endsWith('/v1') ? `${path}/audio/transcriptions` : `${path}${suffix}`
   const model = requireString(modelValue, 'self-hosted voice model', { max: 128, trim: true })
-  if (model && !/^[a-z0-9][a-z0-9._:\/-]{0,127}$/i.test(model)) throw new TypeError('Self-hosted voice model is not valid')
+  if (model && !/^[a-z0-9][a-z0-9._:/-]{0,127}$/i.test(model)) throw new TypeError('Self-hosted voice model is not valid')
   return { endpoint: url.toString(), model }
 }
 
