@@ -142,6 +142,32 @@ function createHermeticFixture(activeSession = false): { userData: string; home:
       details: { kind: 'created', goalId: 'fixture-goal', objective: 'Verify the readable blue goal summary.', status: 'active', continuationsUsed: 0 },
       timestamp: '2026-01-01T00:00:02.000Z',
     }),
+    JSON.stringify({
+      type: 'message',
+      id: 'fixture-rich-markdown',
+      parentId: 'fixture-goal-summary',
+      message: {
+        timestamp: '2026-08-20T12:00:04.000Z',
+        role: 'assistant',
+        content: [
+          {
+            type: 'text',
+            text: [
+              'Inline math $E = mc^2$.',
+              '',
+              '$$',
+              '\\int_0^1 x^2 \\, dx',
+              '$$',
+              '',
+              '```mermaid',
+              'graph TD',
+              '  A[Prompt] --> B[Rendered answer]',
+              '```',
+            ].join('\n'),
+          },
+        ],
+      },
+    }),
     '',
   ].join('\n'))
   writeFileSync(join(sessions, 'primary.jsonl'), [
@@ -578,6 +604,19 @@ test.describe('Prime Work desktop smoke', () => {
     fixtureRoot = ''
     fixtureSessionFile = ''
     currentFixture = undefined
+  })
+
+  test('renders math and Mermaid in assistant Markdown', async () => {
+    await page
+      .locator('.session-row-wrap')
+      .filter({ hasText: 'Hermetic desktop fixture' })
+      .locator('.session-row')
+      .click()
+
+    await expect(page.locator('.katex').first()).toBeVisible()
+    await expect(page.locator('.katex-mathml').first()).toBeAttached()
+    await expect(page.locator('.mermaid-diagram__svg svg')).toBeVisible()
+    await expect(page.locator('.mermaid-diagram__error')).toHaveCount(0)
   })
 
   test('steers the active turn with Ctrl+Enter', async () => {
