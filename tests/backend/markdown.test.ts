@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { MarkdownText } from '../../src/components/MarkdownText'
+import { isClosedMermaidFence, MarkdownText } from '../../src/components/MarkdownText'
 
 describe('chat Markdown rendering', () => {
   it('renders common Markdown structures instead of exposing their markers', () => {
@@ -27,6 +27,56 @@ describe('chat Markdown rendering', () => {
     expect(html).toContain('class="katex-mathml"')
     expect(html).toContain('class="katex-display"')
     expect(html).toContain('<math')
+  })
+
+  it('requires a matching closing Mermaid fence', () => {
+    const closed = '```mermaid\ngraph TD\n  A --> B\n```'
+    const open = '```mermaid\ngraph TD\n  A --> B'
+    const longer = '````mermaid\ngraph TD\n  A --> B\n````\n'
+    const tilde = '~~~mermaid\ngraph TD\n  A --> B\n~~~'
+
+    expect(
+      isClosedMermaidFence(closed, {
+        start: { offset: 0 },
+        end: { offset: closed.length },
+      }),
+    ).toBe(true)
+    expect(
+      isClosedMermaidFence(open, {
+        start: { offset: 0 },
+        end: { offset: open.length },
+      }),
+    ).toBe(false)
+    expect(
+      isClosedMermaidFence(longer, {
+        start: { offset: 0 },
+        end: { offset: longer.length },
+      }),
+    ).toBe(true)
+    expect(
+      isClosedMermaidFence(tilde, {
+        start: { offset: 0 },
+        end: { offset: tilde.length },
+      }),
+    ).toBe(true)
+  })
+
+  it('routes only closed Mermaid fences to the diagram component', () => {
+    const closedHtml = renderToStaticMarkup(
+      createElement(MarkdownText, {
+        text: '```mermaid\ngraph TD\n  A --> B\n```',
+      }),
+    )
+    const openHtml = renderToStaticMarkup(
+      createElement(MarkdownText, {
+        text: '```mermaid\ngraph TD\n  A --> B',
+      }),
+    )
+
+    expect(closedHtml).toContain('class="mermaid-diagram')
+    expect(closedHtml).not.toContain('<pre><div')
+    expect(openHtml).toContain('<pre><code class="language-mermaid"')
+    expect(openHtml).not.toContain('class="mermaid-diagram')
   })
 
   it('does not enable raw HTML or remote image loading', () => {

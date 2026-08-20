@@ -1,10 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import type { Components } from 'react-markdown'
-import ReactMarkdown from 'react-markdown'
+import { Children, isValidElement, memo, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import { openExternalUrl } from '@/lib/desktop-actions'
+import { MermaidDiagram } from './MermaidDiagram'
 
 interface MarkdownTextProps {
   text: string
@@ -33,11 +33,59 @@ function openMarkdownLink(event: MouseEvent<HTMLAnchorElement>, href?: string): 
 
 const markdownPlugins = [remarkGfm, remarkMath]
 const markdownRehypePlugins = [rehypeKatex]
+type MarkdownPosition = {
+  start: { offset?: number }
+  end: { offset?: number }
+}
+
+export function isClosedMermaidFence(
+  markdown: string,
+  position: MarkdownPosition | undefined,
+): boolean {
+  const start = position?.start.offset
+  const end = position?.end.offset
+  if (start === undefined || end === undefined) return false
+
+  const lines = markdown.slice(start, end).replace(/\r?\n$/, '').split(/\r?\n/)
+  const opening = /^ {0,3}(`{3,}|~{3,})[\t ]*mermaid(?:[\t ].*)?$/.exec(lines[0] ?? '')
+  if (!opening) return false
+
+  const fence = opening[1]
+  if (!fence) return false
+  const marker = fence[0]
+  const closing = new RegExp(`^ {0,3}${marker}{${fence.length},}[\\t ]*$`)
+  return closing.test(lines.at(-1) ?? '')
+}
+
 const markdownComponents: Components = {
   a: ({ node: _node, href, children, ...props }) => href && (/^(https?:|mailto:|#)/i.test(href))
     ? <a {...props} href={href} rel="noreferrer" onClick={(event) => openMarkdownLink(event, href)}>{children}</a>
     : <span className="markdown-link-unsupported" title={href ? `Project-relative link: ${href}` : undefined}>{children}</span>,
   img: ({ alt }) => <span className="markdown-image-placeholder">[Image: {alt || 'attachment'}]</span>,
+}
+
+const baseMarkdownComponents: Components = {
+  a: markdownComponents.a,
+  img: markdownComponents.img,
+}
+
+function createMarkdownComponents(markdown: string): Components {
+  return {
+    ...baseMarkdownComponents,
+    pre({ node, children, ...props }) {
+      const [code] = Children.toArray(children)
+      if (
+        isValidElement<{ className?: string; children?: ReactNode }>(code) &&
+        code.props.className?.split(/\s+/).includes('language-mermaid') &&
+        isClosedMermaidFence(markdown, node?.position)
+      ) {
+        const definition = Children.toArray(code.props.children).join('').replace(/\r?\n$/, '')
+        return <MermaidDiagram definition={definition} />
+      }
+
+      return <pre {...props}>{children}</pre>
+    },
+  }
 }
 
 export const STREAMING_PARSE_INTERVAL_MS = 100
@@ -109,7 +157,7 @@ export const MarkdownText = memo(function MarkdownText({ text, streaming = false
       <ReactMarkdown
         remarkPlugins={markdownPlugins}
         rehypePlugins={markdownRehypePlugins}
-        components={markdownComponents}
+        components={createMarkdownComponents(parsedText)}
         skipHtml
       >
         {parsedText}
