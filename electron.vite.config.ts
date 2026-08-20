@@ -30,9 +30,7 @@ export default defineConfig({
         input: resolve('index.html'),
         output: {
           chunkFileNames(chunk) {
-            return chunk.name === 'react-vendor' || chunk.name === 'icons-vendor'
-              ? 'assets/[name]-[hash].js'
-              : 'assets/[name]-[hash].mjs'
+            return chunk.name === 'react-vendor' || chunk.name === 'icons-vendor' ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash].mjs'
           },
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined

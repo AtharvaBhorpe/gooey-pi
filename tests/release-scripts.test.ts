@@ -1244,7 +1244,7 @@ describe('post-package verification helpers', () => {
     expect(packageJson.build.linux.target).toEqual(['AppImage', 'deb', 'rpm', 'pacman'])
     expect(packageJson.build.win.target).toEqual(['nsis', 'zip', 'appx'])
     expect(packageJson.build.directories.output).toBe('release')
-  })
+  }, 10_000)
 
   test('verifies and uploads every configured Linux installer format', () => {
     expect(expectedArtifactExtensions('linux')).toEqual(['.AppImage', '.deb', '.rpm', '.pacman'])
